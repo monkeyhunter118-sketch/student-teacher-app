@@ -1,10 +1,10 @@
-# Huiswerk-App
+# HStudent-Teacher App
 Een app voor docenten en leerlingen om huiswerk, toetsen, en meer bij te houden! 
 
-# [Productnaam]
+# [Student-Teacher App]
 
 ## Klantwens
-[Wie is de klant en wat wil die kunnen doen?]
+[Onze klant is Menno van der Haak en wil onze app gebruiken om optimaler te werken]
 
 ## Hoofdissues
 - [D) Klantvraag en ontwerp](https://github.com/TEAM/REPO/issues/NUMMER-D)
@@ -13,8 +13,8 @@ Een app voor docenten en leerlingen om huiswerk, toetsen, en meer bij te houden!
 - [M) Uitleg en samenwerking](https://github.com/TEAM/REPO/issues/NUMMER-M)
 
 ## Zo gebruik je het
-1. [Waar begin je?]
-2. [Wat doe je en wat zie je daarna?]
+1. [Maak eerst een account!]
+2. [Dan log je in, en ga je aan de slag met jouw persoonlijke app!]
 
 ## Code en demo
 - [Broncode](https://github.com/TEAM/REPO)
