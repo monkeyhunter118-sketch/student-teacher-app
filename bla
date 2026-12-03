@@ -1,0 +1,427 @@
+import React, { useState, useMemo } from 'react';
+import { PlusCircle, Trash2, UserPlus, BarChart3, Save, CheckCircle, AlertTriangle, BookOpen, ClipboardList } from 'lucide-react';
+
+export default function ToetsAnalyseTool() {
+  const [activeTab, setActiveTab] = useState('vragen'); // 'vragen', 'scores', 'resultaten'
+
+  // --- State voor Vragen ---
+  const [questions, setQuestions] = useState([
+    { id: 1, name: 'Vraag 1', type: 'Reproductie', maxPoints: 5 },
+    { id: 2, name: 'Vraag 2', type: 'Inzicht', maxPoints: 10 },
+    { id: 3, name: 'Vraag 3', type: 'Toepassing', maxPoints: 8 },
+  ]);
+  const [newQuestion, setNewQuestion] = useState({ name: '', type: '', maxPoints: '' });
+
+  // --- State voor Leerlingen & Scores ---
+  const [students, setStudents] = useState([
+    { id: 1, name: 'Emma de Vries', scores: { 1: 4, 2: 6, 3: 7 } },
+    { id: 2, name: 'Luuk Bakker', scores: { 1: 5, 2: 9, 3: 4 } },
+  ]);
+  const [newStudentName, setNewStudentName] = useState('');
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
+
+  // --- Vragen Logica ---
+  const handleAddQuestion = (e) => {
+    e.preventDefault();
+    if (!newQuestion.name || !newQuestion.type || !newQuestion.maxPoints) return;
+    
+    setQuestions([...questions, { 
+      id: Date.now(), 
+      name: newQuestion.name, 
+      type: newQuestion.type, 
+      maxPoints: parseFloat(newQuestion.maxPoints) 
+    }]);
+    setNewQuestion({ name: '', type: '', maxPoints: '' });
+  };
+
+  const handleDeleteQuestion = (id) => {
+    setQuestions(questions.filter(q => q.id !== id));
+    // Optioneel: verwijder ook de scores voor deze vraag bij alle leerlingen
+  };
+
+  // --- Leerling & Score Logica ---
+  const handleAddStudent = (e) => {
+    e.preventDefault();
+    if (!newStudentName) return;
+
+    const newStudent = { id: Date.now(), name: newStudentName, scores: {} };
+    setStudents([...students, newStudent]);
+    setNewStudentName('');
+    setSelectedStudentId(newStudent.id);
+  };
+
+  const handleScoreChange = (studentId, questionId, value) => {
+    let numValue = parseFloat(value);
+    const question = questions.find(q => q.id === questionId);
+    
+    // Zorg ervoor dat de score niet onder 0 of boven maxPoints komt
+    if (isNaN(numValue)) numValue = 0;
+    if (numValue < 0) numValue = 0;
+    if (question && numValue > question.maxPoints) numValue = question.maxPoints;
+
+    setStudents(students.map(student => {
+      if (student.id === studentId) {
+        return {
+          ...student,
+          scores: { ...student.scores, [questionId]: numValue }
+        };
+      }
+      return student;
+    }));
+  };
+
+  // --- Resultaten Logica ---
+  const getStudentStats = (student) => {
+    const stats = {};
+    
+    // Initialiseer en bereken per vraagtype
+    questions.forEach(q => {
+      if (!stats[q.type]) {
+        stats[q.type] = { achieved: 0, max: 0 };
+      }
+      stats[q.type].max += q.maxPoints;
+      
+      const score = student.scores[q.id];
+      if (score !== undefined) {
+        stats[q.type].achieved += score;
+      }
+    });
+
+    // Bereken percentages en zet om naar array
+    return Object.keys(stats).map(type => {
+      const { achieved, max } = stats[type];
+      const percentage = max > 0 ? Math.round((achieved / max) * 100) : 0;
+      return { type, achieved, max, percentage };
+    }).sort((a, b) => b.percentage - a.percentage); // Sorteer van beste naar slechtste
+  };
+
+  const getColorClass = (percentage) => {
+    if (percentage >= 75) return 'bg-green-500';
+    if (percentage >= 55) return 'bg-yellow-400';
+    return 'bg-red-500';
+  };
+
+  const getTextColorClass = (percentage) => {
+    if (percentage >= 75) return 'text-green-600';
+    if (percentage >= 55) return 'text-yellow-600';
+    return 'text-red-600';
+  };
+
+  // --- UI Componenten ---
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 p-4 md:p-8 font-sans">
+      <div className="max-w-5xl mx-auto space-y-6">
+        
+        {/* Header */}
+        <header className="bg-white rounded-xl shadow-sm p-6 flex flex-col md:flex-row items-center justify-between border border-slate-100">
+          <div className="flex items-center space-x-3 mb-4 md:mb-0">
+            <div className="p-3 bg-blue-600 rounded-lg text-white">
+              <BarChart3 size={24} />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Toets Analyse Tool</h1>
+              <p className="text-slate-500 text-sm">Analyseer prestaties per vraagtype</p>
+            </div>
+          </div>
+
+          {/* Navigatie Tabs */}
+          <nav className="flex bg-slate-100 p-1 rounded-lg">
+            <button 
+              onClick={() => setActiveTab('vragen')}
+              className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'vragen' ? 'bg-white text-blue-700 shadow' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              <BookOpen size={16} className="mr-2" /> Vragen
+            </button>
+            <button 
+              onClick={() => setActiveTab('scores')}
+              className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'scores' ? 'bg-white text-blue-700 shadow' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              <ClipboardList size={16} className="mr-2" /> Scores
+            </button>
+            <button 
+              onClick={() => setActiveTab('resultaten')}
+              className={`flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'resultaten' ? 'bg-white text-blue-700 shadow' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              <BarChart3 size={16} className="mr-2" /> Resultaten
+            </button>
+          </nav>
+        </header>
+
+        {/* --- TAB 1: VRAGEN BEHEREN --- */}
+        {activeTab === 'vragen' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+              <div className="p-6 border-b border-slate-100 bg-slate-50/50">
+                <h2 className="text-lg font-semibold flex items-center"><PlusCircle className="mr-2 text-blue-500" size={20} /> Nieuwe Vraag Toevoegen</h2>
+              </div>
+              <div className="p-6">
+                <form onSubmit={handleAddQuestion} className="flex flex-col md:flex-row gap-4">
+                  <div className="flex-1">
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Naam / Nummer</label>
+                    <input 
+                      type="text" 
+                      placeholder="bijv. Vraag 1" 
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                      value={newQuestion.name}
+                      onChange={e => setNewQuestion({...newQuestion, name: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Vraagtype / Categorie</label>
+                    <input 
+                      type="text" 
+                      placeholder="bijv. Inzicht, Reproductie..." 
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                      value={newQuestion.type}
+                      onChange={e => setNewQuestion({...newQuestion, type: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="w-full md:w-32">
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Max Punten</label>
+                    <input 
+                      type="number" 
+                      min="0.5" step="0.5"
+                      placeholder="Punten" 
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                      value={newQuestion.maxPoints}
+                      onChange={e => setNewQuestion({...newQuestion, maxPoints: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <button type="submit" className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors shadow-sm">
+                      Toevoegen
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+              <div className="p-6 border-b border-slate-100 bg-slate-50/50">
+                <h2 className="text-lg font-semibold flex items-center">Overzicht Vragen ({questions.length})</h2>
+              </div>
+              {questions.length === 0 ? (
+                <div className="p-8 text-center text-slate-500">
+                  Nog geen vragen toegevoegd. Voeg hierboven uw eerste vraag toe.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200">
+                        <th className="p-4 font-semibold text-sm text-slate-600">Vraag</th>
+                        <th className="p-4 font-semibold text-sm text-slate-600">Type / Categorie</th>
+                        <th className="p-4 font-semibold text-sm text-slate-600 text-right">Max Punten</th>
+                        <th className="p-4 font-semibold text-sm text-slate-600 text-center">Actie</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {questions.map((q) => (
+                        <tr key={q.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                          <td className="p-4 font-medium text-slate-800">{q.name}</td>
+                          <td className="p-4">
+                            <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">
+                              {q.type}
+                            </span>
+                          </td>
+                          <td className="p-4 text-right font-medium">{q.maxPoints}</td>
+                          <td className="p-4 text-center">
+                            <button 
+                              onClick={() => handleDeleteQuestion(q.id)}
+                              className="text-slate-400 hover:text-red-500 transition-colors p-1"
+                              title="Verwijder vraag"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* --- TAB 2: SCORES INVOEREN --- */}
+        {activeTab === 'scores' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              
+              {/* Linker paneel: Leerlingen lijst & toevoegen */}
+              <div className="md:col-span-1 space-y-4">
+                <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                  <h2 className="text-lg font-semibold flex items-center mb-4"><UserPlus className="mr-2 text-blue-500" size={20} /> Nieuwe Leerling</h2>
+                  <form onSubmit={handleAddStudent} className="flex flex-col gap-3">
+                    <input 
+                      type="text" 
+                      placeholder="Naam leerling" 
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                      value={newStudentName}
+                      onChange={e => setNewStudentName(e.target.value)}
+                    />
+                    <button type="submit" className="w-full bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                      Toevoegen
+                    </button>
+                  </form>
+                </div>
+
+                <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                  <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <h3 className="font-semibold">Selecteer Leerling</h3>
+                  </div>
+                  <ul className="divide-y divide-slate-100 max-h-[400px] overflow-y-auto">
+                    {students.map(student => (
+                      <li key={student.id}>
+                        <button
+                          onClick={() => setSelectedStudentId(student.id)}
+                          className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex justify-between items-center ${selectedStudentId === student.id ? 'bg-blue-50 border-l-4 border-blue-500' : 'border-l-4 border-transparent'}`}
+                        >
+                          <span className={selectedStudentId === student.id ? 'font-semibold text-blue-700' : 'text-slate-700'}>
+                            {student.name}
+                          </span>
+                          {Object.keys(student.scores).length === questions.length && questions.length > 0 && (
+                            <CheckCircle size={16} className="text-green-500" />
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                    {students.length === 0 && (
+                      <div className="p-4 text-sm text-slate-500 text-center">Nog geen leerlingen toegevoegd.</div>
+                    )}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Rechter paneel: Score invoer voor geselecteerde leerling */}
+              <div className="md:col-span-2">
+                {selectedStudentId ? (
+                  <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden h-full">
+                    <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-blue-50/30">
+                      <h2 className="text-xl font-bold text-slate-800">
+                        Scores voor {students.find(s => s.id === selectedStudentId)?.name}
+                      </h2>
+                    </div>
+                    
+                    {questions.length === 0 ? (
+                      <div className="p-8 text-center text-slate-500">
+                        Voeg eerst vragen toe in het 'Vragen' tabblad voordat u scores kunt invoeren.
+                      </div>
+                    ) : (
+                      <div className="p-6">
+                        <div className="space-y-4">
+                          {questions.map((q) => (
+                            <div key={q.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-100 hover:border-blue-200 transition-colors">
+                              <div>
+                                <h4 className="font-medium text-slate-800">{q.name}</h4>
+                                <span className="text-xs text-slate-500">{q.type}</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max={q.maxPoints}
+                                  step="0.5"
+                                  className="w-20 px-3 py-2 border border-slate-300 rounded-md text-center font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                  value={students.find(s => s.id === selectedStudentId)?.scores[q.id] ?? ''}
+                                  onChange={(e) => handleScoreChange(selectedStudentId, q.id, e.target.value)}
+                                  placeholder="0"
+                                />
+                                <span className="text-slate-400 font-medium w-12 text-left">/ {q.maxPoints}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-xl shadow-sm border border-slate-100 h-full flex flex-col items-center justify-center p-12 text-slate-400">
+                    <ClipboardList size={48} className="mb-4 opacity-20" />
+                    <p className="text-lg">Selecteer een leerling uit de lijst om scores in te voeren</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* --- TAB 3: RESULTATEN & ANALYSE --- */}
+        {activeTab === 'resultaten' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+            {students.length === 0 || questions.length === 0 ? (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-12 text-center">
+                <AlertTriangle size={48} className="mx-auto mb-4 text-yellow-400" />
+                <h2 className="text-xl font-semibold mb-2">Onvoldoende data</h2>
+                <p className="text-slate-500">Zorg ervoor dat er vragen en leerlingen met scores zijn toegevoegd om resultaten te kunnen analyseren.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {students.map(student => {
+                  const stats = getStudentStats(student);
+                  
+                  // Bereken totaalscore voor overzicht
+                  const totalAchieved = stats.reduce((sum, s) => sum + s.achieved, 0);
+                  const totalMax = stats.reduce((sum, s) => sum + s.max, 0);
+                  const totalPercentage = totalMax > 0 ? Math.round((totalAchieved / totalMax) * 100) : 0;
+
+                  return (
+                    <div key={student.id} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow">
+                      {/* Card Header */}
+                      <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/80">
+                        <h3 className="font-bold text-lg text-slate-800">{student.name}</h3>
+                        <div className={`px-3 py-1 rounded-full text-sm font-bold ${getColorClass(totalPercentage)} text-white`}>
+                          {totalPercentage}%
+                        </div>
+                      </div>
+                      
+                      {/* Card Body - Vraagtypen Analyse */}
+                      <div className="p-5 space-y-5">
+                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Analyse per Vraagtype</p>
+                        
+                        {stats.map((stat, idx) => (
+                          <div key={idx} className="space-y-2">
+                            <div className="flex justify-between text-sm">
+                              <span className="font-medium text-slate-700">{stat.type}</span>
+                              <span className={`font-bold ${getTextColorClass(stat.percentage)}`}>
+                                {stat.percentage}% 
+                                <span className="text-slate-400 font-normal ml-1 text-xs">({stat.achieved}/{stat.max})</span>
+                              </span>
+                            </div>
+                            
+                            {/* Voortgangsbalk */}
+                            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                              <div 
+                                className={`h-2.5 rounded-full transition-all duration-1000 ease-out ${getColorClass(stat.percentage)}`}
+                                style={{ width: `${stat.percentage}%` }}
+                              ></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Card Footer - Inzichten */}
+                      <div className="p-4 bg-slate-50 border-t border-slate-100 text-sm">
+                        {stats.length > 0 && (
+                          <p className="text-slate-600">
+                            Sterkste categorie: <span className="font-semibold text-slate-800">{stats[0].type}</span>
+                            <br/>
+                            Aandachtspunt: <span className="font-semibold text-slate-800">{stats[stats.length - 1].type}</span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
