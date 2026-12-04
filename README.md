@@ -19,3 +19,5 @@ Een app voor docenten en leerlingen om huiswerk, toetsen, en meer bij te houden!
 ## Code en demo
 - [Broncode](https://github.com/TEAM/REPO)
 - [Open de demo](https://JULLIE-DEMO)
+
+Nieuwe respo ding: https://github.com/monkeyhunter118-sketch/app-info
